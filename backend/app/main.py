@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import router
 from app.db.session import init_db
 from app.deploy import add_basic_auth, bootstrap_demo, mount_frontend
+from app.timing import TimingMiddleware
 
 
 # App log lines (e.g. per-package processing time, T3.10) at INFO in the uvicorn terminal.
@@ -62,3 +63,5 @@ app.include_router(router)
 # Hosted demo (docs/deploy.md): each is a no-op unless its env var is set.
 add_basic_auth(app)
 mount_frontend(app, os.environ.get("STATIC_DIR"))
+# Outermost, so it times everything the server does, including the password check (T6.9).
+app.add_middleware(TimingMiddleware)

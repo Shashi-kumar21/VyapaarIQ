@@ -392,6 +392,7 @@ backend/
   app/
     main.py              FastAPI app, CORS, logging, startup
     deploy.py            hosted demo only: password gate, same-origin UI, demo bootstrap (env-gated)
+    timing.py            Server-Timing header + one log line per request (route template only)
     api/routes.py        HTTP routes (thin)
     services.py          glue: upload, process, persistence, follow-ups, forecast, pack
     pipeline.py          extracted package → checks → score → due date → actions → graph
@@ -417,12 +418,12 @@ frontend/
                          used by hover cards and How it works), placement.js (keeps cards on screen),
                          styles.js (button classes)
   src/index.css          design tokens (colours, fonts, shadows; D-43)
-  scripts/               manual tools: ui_runthrough.mjs (all 28 packages), record_demo.mjs (backup video)
+  scripts/               manual tools: ui_runthrough.mjs (all 28 packages), record_demo.mjs (backup video), web_vitals.mjs (page latency)
 samples/
   generate.py            synthetic package generator (reportlab), deterministic
   ground_truth.json      true values + injected defects (committed)
   out/                   generated PDFs (git-ignored, reproducible)
-eval/                    run_eval.py + report.md (field accuracy, check precision/recall, due dates, timing)
+eval/                    run_eval.py + report.md (field accuracy, check precision/recall, due dates, timing); bench_api.py (API latency)
 docs/                    see the documentation map below
 Dockerfile, render.yaml  hosted demo image and Render blueprint
 ```
@@ -430,7 +431,7 @@ Dockerfile, render.yaml  hosted demo image and Render blueprint
 ## Testing
 
 ```powershell
-cd backend; ..\.venv\Scripts\python -m pytest -q          # 124 tests
+cd backend; ..\.venv\Scripts\python -m pytest -q          # 128 tests
 cd frontend; npm test; npm run lint                       # 56 vitest tests + eslint (Node 22.12+)
 .\.venv\Scripts\python eval\run_eval.py                    # from the repo root: rewrites eval/report.md
 ```
@@ -443,12 +444,17 @@ The backend suite covers:
 - the LLM client offline,
 - the full REST API, follow-ups, the forecast and the dispute pack,
 - confidence gating,
-- the hosted-demo gate (password, HSTS, SPA fallback, bootstrap).
+- the hosted-demo gate (password, HSTS, SPA fallback, bootstrap),
+- per-request timing (route template only, never ids or the password).
 
 `eval/run_eval.py` measures field accuracy, check precision and recall, due dates and processing
 time in `text` and `fixture` mode (`--modes claude` needs an API key). The manual browser
 run-through (`frontend/scripts/ui_runthrough.mjs`) uploads all 28 packages through the UI. It
 exits 1 on any mismatch or console error (see [`docs/bugs.md`](docs/bugs.md)).
+
+Latency is measured with `eval/bench_api.py` (API p50/p95) and `frontend/scripts/web_vitals.mjs`
+(page loads at desktop and throttled-phone size); the baseline and what it says to fix first are in
+[`docs/performance.md`](docs/performance.md).
 
 ## Quality
 
@@ -541,6 +547,7 @@ measure. The full report, with failure cases, is in [`eval/report.md`](eval/repo
 | [`docs/references.md`](docs/references.md) | Every external source and design decision (who, when, why), plus the verify list |
 | [`docs/deploy.md`](docs/deploy.md) | Hosted demo on Render: steps, limits, checks |
 | [`docs/release.md`](docs/release.md) | Release checks and tags |
+| [`docs/performance.md`](docs/performance.md) | Latency baseline (API, hosted, pages) and how to re-measure |
 | [`docs/bugs.md`](docs/bugs.md) | UI run-through results and the bug log |
 | [`docs/progress.md`](docs/progress.md) | One line per finished task |
 | [`eval/report.md`](eval/report.md) | Evaluation results and failure cases |

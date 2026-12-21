@@ -66,13 +66,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build the Dockerfile Render uses
         run: docker build -t vyapaariq-demo:ci .
+      - name: Image size (T6.9 baseline, docs/performance.md)
+        run: docker image ls vyapaariq-demo:ci --format 'image size {{.Size}}'
       - name: Run it like Render does (PORT set, password from a secret-like env var)
         run: |
+          start=$(date +%s%N)
           docker run -d --name vq -p 8000:8000 -e PORT=8000 -e DEMO_PASSWORD=ci-only-password vyapaariq-demo:ci
-          for i in $(seq 1 60); do
+          for i in $(seq 1 600); do
             curl -fsS http://localhost:8000/api/health >/dev/null 2>&1 && break
-            sleep 1
+            sleep 0.1
           done
+          echo "container start to first healthy response: $(( ($(date +%s%N) - start) / 1000000 )) ms"
           docker logs vq | tail -20
       - name: Smoke test (health open, everything else behind the password, demo data preloaded)
         run: |
