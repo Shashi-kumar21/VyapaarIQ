@@ -112,6 +112,31 @@ def test_frontend_served_with_spa_fallback(dist):
     assert "outside" not in c.get("/%2e%2e/secret.txt").text
 
 
+def test_frontend_cache_headers(dist):
+    """T6.12: hashed assets are kept by the browser only; index.html is always revalidated."""
+    app = _mini_app()
+    mount_frontend(app, str(dist))
+    c = TestClient(app)
+    asset = c.get("/assets/app.js").headers["cache-control"]
+    assert "immutable" in asset and "max-age=31536000" in asset
+    assert "private" in asset and "public" not in asset  # behind the password: no shared cache
+    for page in ("/", "/invoices/61", "/index.html"):
+        assert c.get(page).headers["cache-control"] == "no-cache"
+    # a chunk from an older build is a 404, never index.html, and the 404 is not cached for a year
+    r = c.get("/assets/Buyers-0ldHash.js")
+    assert r.status_code == 404 and "immutable" not in r.headers.get("cache-control", "")
+
+
+def test_gzip_on_the_real_app():
+    from app.main import app
+    c = TestClient(app)
+    r = c.get("/openapi.json", headers={"Accept-Encoding": "gzip"})
+    assert r.headers["content-encoding"] == "gzip" and "accept-encoding" in r.headers["vary"].lower()
+    assert r.json()["info"]["title"] == "VyapaarIQ API"
+    plain = c.get("/openapi.json", headers={"Accept-Encoding": "identity"})
+    assert "content-encoding" not in plain.headers and plain.json() == r.json()
+
+
 def test_frontend_off_without_build(tmp_path):
     app = _mini_app()
     assert mount_frontend(app, None) is False

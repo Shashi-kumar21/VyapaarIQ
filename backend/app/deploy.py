@@ -31,6 +31,10 @@ OPEN_PATHS = {"/api/health"}
 # Basic auth is only safe over HTTPS; the host terminates TLS, so tell browsers to stay on it.
 HSTS = (b"strict-transport-security", b"max-age=31536000")
 REPO = Path(__file__).resolve().parents[2]
+# Vite puts a content hash in every file name under assets/, so a name never changes its content.
+# `private`: the UI is behind the password, so a shared cache (the host's CDN) must not keep it.
+ASSET_CACHE = {"Cache-Control": "private, max-age=31536000, immutable"}
+REVALIDATE = {"Cache-Control": "no-cache"}  # index.html names the current assets
 
 
 # ---------------------------------------------------------------- basic auth
@@ -106,8 +110,13 @@ def mount_frontend(app: FastAPI, static_dir: str | None) -> bool:
             raise HTTPException(404, "Not found.")  # unknown API paths stay JSON 404s
         target = (root / path).resolve()
         if path and target.is_file() and target.is_relative_to(root):
-            return FileResponse(target)
-        return FileResponse(index)  # client-side route (e.g. /invoices/61)
+            hashed = target.is_relative_to(root / "assets")
+            return FileResponse(target, headers=ASSET_CACHE if hashed else REVALIDATE)
+        if path.startswith("assets/"):
+            # A tab opened before a redeploy asks for an old page chunk: a 404 lets the UI offer a
+            # reload, while index.html here would fail as a broken script.
+            raise HTTPException(404, "Not found.")
+        return FileResponse(index, headers=REVALIDATE)  # client-side route (e.g. /invoices/61)
 
     return True
 

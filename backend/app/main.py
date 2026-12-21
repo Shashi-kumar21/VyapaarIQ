@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from app.api.routes import router
 from app.db.session import init_db
@@ -49,6 +50,8 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="VyapaarIQ API", version="0.1.0", lifespan=lifespan,
               description="Invoice evidence graph and payment-readiness checks (demo, synthetic data).")
+# JSON and the hosted UI's JS/CSS (T6.12). Fonts and images are already compressed and are skipped.
+app.add_middleware(GZipMiddleware, minimum_size=1000, compresslevel=6)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(","),
