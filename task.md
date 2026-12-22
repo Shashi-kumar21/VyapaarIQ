@@ -197,8 +197,8 @@ Measured baseline (2026-11-26): package processing ~13 ms (`eval/report.md`); ho
 - [ ] T6.9 Measure first: p50/p95 per API endpoint (logged), Web Vitals (LCP, INP) on the hosted demo at phone and desktop size; record the baseline in `docs/performance.md`
 - [ ] T6.10 Hosted cold start (biggest wait): owner decision between a paid always-on instance and a keep-warm ping on the free plan; measure time-to-first-page before and after
 - [ ] T6.11 Smaller, faster-starting image: try PyMuPDF 1.x (drops onnxruntime/numpy), re-run the extractor tests and eval; measure image size and startup time
-- [ ] T6.12 Compress and cache: GZip for API JSON; long-lived `Cache-Control: immutable` for hashed UI assets, `no-cache` for `index.html`
-- [ ] T6.13 Split the frontend bundle by route (lazy-load How it works, invoice detail, buyers); keep the first screen's JS under 150 KB
+- [x] T6.12 Compress and cache: GZip for API JSON; long-lived `Cache-Control: immutable` for hashed UI assets, `no-cache` for `index.html`
+- [x] T6.13 Split the frontend bundle by route (lazy-load How it works, invoice detail, buyers); keep the first screen's JS under 150 KB
 - [ ] T6.14 Fewer requests: fetch `/api/health` once per session and share it; consider a combined dashboard endpoint (an API change: needs a schema-version bump, D-40)
 
 ---
