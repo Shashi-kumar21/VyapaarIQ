@@ -1,8 +1,9 @@
 import { BookOpen, FilePlus2, LayoutDashboard, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { api } from '../lib/api.js'
 import InfoHint from './InfoHint.jsx'
+import PageBoundary from './PageBoundary.jsx'
 
 const NAV = [
   { to: '/', label: 'Dashboard', end: true, icon: LayoutDashboard, tool: 'dashboard' },
@@ -38,6 +39,7 @@ function BackendStatus() {
 }
 
 export default function Layout() {
+  const { pathname } = useLocation()
   return (
     <div className="min-h-screen lg:flex">
       {/* One navigation element: an ink "ledger spine" sidebar on desktop, a top bar on phones.
@@ -85,7 +87,7 @@ export default function Layout() {
           legal figures are estimates, not legal advice — verify before use
         </div>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Outlet />
+          <PageBoundary key={pathname}><Outlet /></PageBoundary>
         </main>
       </div>
     </div>
