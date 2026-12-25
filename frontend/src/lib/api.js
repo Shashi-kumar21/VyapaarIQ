@@ -58,8 +58,25 @@ function qs(params) {
   return s ? `?${s}` : ''
 }
 
+// /api/health carries the backend's settings (extractor, demo date, uncertain_below, min_history),
+// which do not change while the server runs. The layout and the page both need it on most screens,
+// so it is fetched once per page load and shared (T6.14). A failed call is not kept: the next caller
+// tries again.
+let healthOnce = null
+export function forgetHealth() {
+  healthOnce = null
+}
+
 export const api = {
-  health: () => request('/health'),
+  health() {
+    if (!healthOnce) {
+      healthOnce = request('/health').catch((e) => {
+        healthOnce = null
+        throw e
+      })
+    }
+    return healthOnce
+  },
 
   /** files: File[]; docTypes: (string|null)[] same order as files. */
   uploadPackage(files, { buyerName, docTypes } = {}) {
