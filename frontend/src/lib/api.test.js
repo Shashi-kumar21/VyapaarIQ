@@ -1,13 +1,37 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { API_BASE, ApiError, api, blobText, errorMessage } from './api.js'
+import { API_BASE, ApiError, api, blobText, errorMessage, forgetHealth } from './api.js'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  forgetHealth()
+})
 
 describe('errorMessage', () => {
   it('reads the string detail and FastAPI validation lists', () => {
     expect(errorMessage({ detail: 'Invoice not found.' }, 404)).toBe('Invoice not found.')
     expect(errorMessage({ detail: [{ msg: 'bad tone' }, { msg: 'bad channel' }] }, 422)).toBe('bad tone; bad channel')
     expect(errorMessage(null, 500)).toBe('Request failed (500).')
+  })
+})
+
+describe('health, once per page load (T6.14)', () => {
+  it('shares one request between callers, including callers that ask at the same time', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ status: 'ok', min_history: 5 }) })
+    vi.stubGlobal('fetch', fetchMock)
+    const [a, b] = await Promise.all([api.health(), api.health()])
+    expect(await api.health()).toEqual({ status: 'ok', min_history: 5 })
+    expect(a).toBe(b)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not keep a failure: the next call asks again', async () => {
+    const fetchMock = vi.fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValue({ ok: true, json: async () => ({ status: 'ok' }) })
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(api.health()).rejects.toMatchObject({ status: 0 })
+    expect(await api.health()).toEqual({ status: 'ok' })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })
 
